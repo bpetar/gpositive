@@ -1,325 +1,97 @@
 <?php
 
-
 namespace App\Http\Controllers;
 
-require('./../vendor/autoload.php');
-
+use App\Http\Requests\ArticleRequest;
+use App\Models\Article;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use App\Article;
-use App\Course;
-use App\Tag;
-use App;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
-use App\Comment;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Contracts\Filesystem\Filesystem;
-use App\Http\Controllers\File;
-use Illuminate\Support\Facades\Log;
-
+use Illuminate\View\View;
 
 class ArticleController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
+    public function index(): View
     {
-        $articles = Article::latest('updated_at')->get();
+        $user = Auth::user();
+
+        abort_unless($user?->isAuthor(), 403);
+
+        $articles = Article::with('author')
+            ->where('author_id', $user->author->id)
+            ->latest('updated_at')
+            ->get();
 
         return view('articles.index', compact('articles'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
+    public function create(): View
     {
-        //not logged in, no editing articles
-        if(!Auth::user())
-            {
-                dd('there was problem saying you are not logged in');
-                return;
-            }
+        abort_unless(Auth::user()?->isAuthor(), 403);
 
-        // check if author logged in
-        if(!Auth::user()->author)
-            {
-                dd('there was problem saying you are not author');
-                return;
-            }
-
-        $tags = Tag::pluck('name', 'id');
-        $courses = [0 => 'None'] + DB::table('courses')->pluck('title','id')->toArray();
-
-        return view('articles.create', compact('courses', 'tags'));
+        return view('articles.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
+    public function store(ArticleRequest $request): RedirectResponse
     {
-        //$request->author = 'Gorana Rakic-Bajic';
-        //$request->input('author') = 'Gorana Rakic-Bajic';
+        $user = Auth::user();
+        abort_unless($user?->isAuthor(), 403);
 
-        if(!Auth::user())
-            {
-                dd('there was problem saying you are not logged in');
-                return;
-            }
+        $article = Article::create([
+            ...$request->safe()->except('image'),
+            'author_id' => $user->author->id,
+        ]);
 
-        if(!Auth::user()->author)
-            {
-                dd('there was problem saying you are not author');
-                return;
-            }
+        $this->storeArticleImage($request, $article);
 
-        $inss = $request->all();
-        //dd($inss);
-        //$user = Auth::user()->author->id;
-        $inss['author_id'] = Auth::user()->author->id;
-        //$inss['course_id'] = 0;
-        $article = Article::create($inss);
-
-        //dd($request->input('tag_list'));
-
-
-        //adding new tag
-
-        $tag = explode(' ' , $inss['new_tag']);
-        $countTags=count($tag);
-        //dd($tag, $countTags);
-
-        for ($i=0; $i < $countTags; $i++) { 
-         # code...
-
-        $tagdone = Tag::create(['name'=>$tag[$i]]);
-        $tagid = $tagdone->id;
-        $article->tags()->attach($tagid);
-        }
-
-        $article->tags()->attach($request->input('tag_list'));
-
-        //$article->author = 'Gorana Rakic-Bajic';
-
-        if ($request->hasFile('image')) {
-
-            if ($request->file('image')->isValid()) {
-
-                $file = $request->file('image');
-
-                //set upload path
-                $destinationPath = 'uploads';
-                //get filename
-                $filename = $request->file('image')->getClientOriginalName();
-                $uniqFilename = md5($filename . time());
-                $extension = \File::extension($filename);
-                $newName = $uniqFilename . '.' . $extension;
-                $request->file('image')->move($destinationPath, $newName);
-
-                //set item image address
-                $article->image = '/' . $destinationPath . '/' . $newName;
-                Log::info('Showing article image: ' . $article->image);
-               
-                //save
-                $article->save();
-
-            } else {
-                //there was problem uploading image
-                dd('there was problem uploading image');
-            
-            }
-        } else {
-            //image file not uploaded
-            //dd('image file not uploaded');
-        }
-
-        //log write about created article
-        \Log::info('Kreiran clanak: ' . $article->id . ', Ko: ' . $article['author_id'] . ', Sa slikom: '.$article->image);
-
-        return redirect('articles');
+        return redirect()->route('articles.index');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
+    public function show(Article $article): View
     {
-        //find article by id
-        $article = Article::findOrFail($id);
         return view('articles.show', compact('article'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
+    public function edit(Article $article): View
     {
-        //not logged in, no editing articles
+        abort_unless(Auth::user()?->canEditArticle($article), 403);
 
-        if(!Auth::user())
-            {
-                dd('there was problem saying you are not logged in');
-                return;
-            }
-
-        //check if user is author
-        
-        if(!Auth::user()->author && !Auth::user('id'=='11'))
-            {
-                dd('there was problem saying you are not author');
-                return;
-            }
-
-        $article = Article::findOrFail($id);
-
-
-        //check if author is editing his article
-        if(Auth::user()->author->id != $article->author_id && !Auth::user('id'=='11'))
-            {
-                dd('there was problem saying you are not author of this article');
-                return;
-            }
-
-        $tags = Tag::pluck('name', 'id')->toArray();
-        $courses = [0 => 'None'] + DB::table('courses')->pluck('title','id')->toArray();
-
-        return view('articles.edit', compact('article', 'courses', 'tags'));
-
+        return view('articles.edit', compact('article'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
+    public function update(ArticleRequest $request, Article $article): RedirectResponse
     {
-        //not logged in, no updating articles
-        if(!Auth::user())
-            {
-                dd('there was problem saying you are not logged in');
-                return;
-            }
+        abort_unless(Auth::user()?->canEditArticle($article), 403);
 
-        //check if user is author
-        if(!Auth::user()->author)
-            {
-                dd('there was problem saying you are not author');
-                return;
-            }
-
-        //find specified article
-        $article = Article::findOrFail($id);
-        $imageLink = $article['image'];
-                
-        //check if author is editing his article
-        if (Auth::user()->author->id != $article->author_id && !Auth::user('id'=='11'))
-        {
-            dd('there was problem saying you are not author of this article');
-            return;
-        }
-
-        // and update it
-        $article->update($request->all());
-        $article->tags()->sync($request->input('tag_list'));
+        $article->update($request->safe()->except('image'));
 
         if ($request->hasFile('image')) {
-
-            if ($request->file('image')->isValid()) {
-
-                $file = $request->file('image');
-
-                //set upload path
-                $destinationPath = 'uploads';
-                //get filename
-                $filename = $request->file('image')->getClientOriginalName();
-                $uniqFilename = md5($filename . time());
-                $extension = \File::extension($filename);
-                $newName = $uniqFilename . '.' . $extension;
-                $request->file('image')->move($destinationPath, $newName);
-
-                //set item image address
-                $article->image = '/' . $destinationPath . '/' . $newName;
-                Log::info('Showing article image: ' . $article->image);
-               
-                //save
-                $article->save();
-
-            } else {
-                //there was problem uploading image
-                dd('there was problem uploading image');
-            }
-        } else {
-            //image file not uploaded
-            // dd('image file not uploaded');
-            $article->image = $imageLink;
-            //save
-            $article->save();
+            $this->storeArticleImage($request, $article);
         }
 
-         //log write about updated article
-        \Log::info('Updateovan clanak: ' . $id . 'Ko: ' . $article['author_id'] . 'Sa slikom: '.$article->image);
-
-
-        return redirect('articles');
+        return redirect()->route('articles.index');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
+    public function destroy(Article $article): RedirectResponse
     {
-        //not logged in, no updating articles
-        if(!Auth::user())
-            {
-                dd('there was problem saying you are not logged in');
-                return;
-            }
-
-        //check if user is author
-        if(!Auth::user()->author )
-            {
-                dd('there was problem saying you are not author');
-                return;
-            }
-
-        //find specified article
-        $article = Article::findOrFail($id);
-
-        //check if author is editing his article
-        if(Auth::user()->author->id != $article->author_id && !Auth::user('id'=='11'))
-            {
-                dd('there was problem saying you are not author of this article');
-                return;
-            }
+        abort_unless(Auth::user()?->canEditArticle($article), 403);
 
         $article->delete();
 
-         //log write about deleted article
-        \Log::info('Izbrisan clanak: ' . $id . 'Ko: ' . $article['author_id']);
+        return redirect()->route('articles.index');
+    }
 
-        return redirect('articles');
+    private function storeArticleImage(Request $request, Article $article): void
+    {
+        if (! $request->hasFile('image') || ! $request->file('image')->isValid()) {
+            return;
+        }
+
+        $file = $request->file('image');
+        $filename = md5($file->getClientOriginalName().time()).'.'.$file->getClientOriginalExtension();
+        $file->move(public_path('uploads'), $filename);
+
+        $article->image = '/uploads/'.$filename;
+        $article->save();
     }
 }

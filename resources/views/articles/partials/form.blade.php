@@ -1,162 +1,83 @@
-
-{{-- This form is used for Creating and Editing item --}}
-
-
-
-{{--Item Title--}}
 <div class="form-group{{ $errors->has('title') ? ' has-error' : '' }}">
-
-	<label for="title" class="col-md-4 control-label">Title</label>
-
-	<div class="col-md-6">
-	    {!! Form::text('title', null, array('class' => 'form-control', 'placeholder'=> 'Enter title here..')) !!}
-
-	    @if ($errors->has('title'))
-	        <span class="help-block">
-	            <strong>{{ $errors->first('title') }}</strong>
-	        </span>
-	    @endif
-	</div>
+    <label for="title" class="col-md-4 control-label">Naslov</label>
+    <div class="col-md-6">
+        <input id="title" type="text" class="form-control" name="title" value="{{ old('title', $article?->title) }}" required>
+        @if ($errors->has('title'))
+            <span class="help-block"><strong>{{ $errors->first('title') }}</strong></span>
+        @endif
+    </div>
 </div>
 
-
-{{--List of Courses--}}
-<div class="form-group">
-
-	<label for="course_id" class="col-md-4 control-label">Chose course</label>
-
-	<div class="col-md-6">
-		{!! Form::select('course_id', $courses, null, array('class' => 'form-control')); !!}
-	</div>
-</div>
-
-{{--Item Description--}}
-<div class="form-group{{ $errors->has('description') ? ' has-error' : '' }}">
-
-	<label for="description" class="col-md-4 control-label">Description</label>
-
-	<div class="col-md-6">
-	    {!! Form::text('description', null, array('class' => 'form-control', 'placeholder'=> 'Enter description here..')) !!}
-
-	    @if ($errors->has('description'))
-	        <span class="help-block">
-	            <strong>{{ $errors->first('description') }}</strong>
-	        </span>
-	    @endif
-	</div>
-</div>
-
-{{--Article Category--}}
 <div class="form-group{{ $errors->has('category') ? ' has-error' : '' }}">
-
-	<label for="category" class="col-md-4 control-label">Category</label>
-
-	<div class="col-md-6">
-	    {!! Form::text('category', null, array('class' => 'form-control', 'placeholder'=> 'Enter category here..')) !!}
-
-	    @if ($errors->has('category'))
-	        <span class="help-block">
-	            <strong>{{ $errors->first('category') }}</strong>
-	        </span>
-	    @endif
-	</div>
+    <label for="category" class="col-md-4 control-label">Kategorija</label>
+    <div class="col-md-6">
+        <select id="category" name="category" class="form-control" required>
+            <option value="text" @selected(old('category', $article?->category) === 'text')>Tekst</option>
+            <option value="program" @selected(old('category', $article?->category) === 'program')>Program</option>
+        </select>
+        @if ($errors->has('category'))
+            <span class="help-block"><strong>{{ $errors->first('category') }}</strong></span>
+        @endif
+    </div>
 </div>
 
-{{--Article Tags--}}
-<div class="form-group">
-
-	<label for="tag_list" class="col-md-4 control-label">Tags</label>
-
-	<div class="col-md-6">
-	    {!! Form::select('tag_list[]', $tags, null, array('class' => 'form-control', 'multiple')) !!}
-	</div>
-	<label for="tag_list" class="col-md-4 control-label">New tags</label>
-	<div class="col-md-6 ">
-	    {!! Form::text('new_tag', null, array('class' => 'form-control', 'placeholder'=> 'Enter new tags here..')) !!}
-	</div>
+<div class="form-group{{ $errors->has('description') ? ' has-error' : '' }}">
+    <label for="description" class="col-md-4 control-label">Opis</label>
+    <div class="col-md-6">
+        <input id="description" type="text" class="form-control" name="description" value="{{ old('description', $article?->description) }}" required>
+        @if ($errors->has('description'))
+            <span class="help-block"><strong>{{ $errors->first('description') }}</strong></span>
+        @endif
+    </div>
 </div>
 
-{{--Item Price--}}
 <div class="form-group{{ $errors->has('price') ? ' has-error' : '' }}">
-
-	<label for="price" class="col-md-4 control-label">Price</label>
-
-	<div class="col-md-6">
-	    {!! Form::text('price', null, array('class' => 'form-control', 'placeholder'=> 'Enter price here..')) !!}
-
-	    @if ($errors->has('price'))
-	        <span class="help-block">
-	            <strong>{{ $errors->first('price') }}</strong>
-	        </span>
-	    @endif
-	</div>
+    <label for="price" class="col-md-4 control-label">Cena</label>
+    <div class="col-md-6">
+        <input id="price" type="text" class="form-control" name="price" value="{{ old('price', $article?->price) }}">
+        @if ($errors->has('price'))
+            <span class="help-block"><strong>{{ $errors->first('price') }}</strong></span>
+        @endif
+    </div>
 </div>
 
-{{--Article video url--}}
 <div class="form-group{{ $errors->has('video') ? ' has-error' : '' }}">
-
-	<label for="video" class="col-md-4 control-label">Video URL</label>
-
-	<div class="col-md-6">
-	    {!! Form::text('video', null, array('class' => 'form-control', 'placeholder'=> 'Enter video url here..')) !!}
-
-	    @if ($errors->has('video'))
-	        <span class="help-block">
-	            <strong>{{ $errors->first('video') }}</strong>
-	        </span>
-	    @endif
-	</div>
+    <label for="video" class="col-md-4 control-label">Video URL</label>
+    <div class="col-md-6">
+        <input id="video" type="text" class="form-control" name="video" value="{{ old('video', $article?->video) }}">
+        @if ($errors->has('video'))
+            <span class="help-block"><strong>{{ $errors->first('video') }}</strong></span>
+        @endif
+    </div>
 </div>
 
-
-{{--Item Image--}}
 <div class="form-group{{ $errors->has('image') ? ' has-error' : '' }}">
-
-	<label for="image" class="col-md-4 control-label">Image</label>
-
-	<div class="col-md-6">
-
-		{{--<div style="border: solid #cccccc 1px; width: 100%; height: 200px; background:url('/@if(! empty($item)) {{$item->image}} @endif'); background-size:cover;"></div>--}}
-		
-		{!! Form::file('image') !!}
-
-		
-
-	    
-<!--
-	    @if ($errors->has('image'))
-	        <span class="help-block">
-	            <strong>{{ $errors->first('image') }}</strong>
-	        </span>
-	    @endif  -->
-	</div>
+    <label for="image" class="col-md-4 control-label">Slika</label>
+    <div class="col-md-6">
+        <input id="image" type="file" class="form-control" name="image">
+        @if ($article?->image)
+            <p class="help-block">Trenutna: {{ $article->image }}</p>
+        @endif
+        @if ($errors->has('image'))
+            <span class="help-block"><strong>{{ $errors->first('image') }}</strong></span>
+        @endif
+    </div>
 </div>
 
-<br><br>
-
-{{--Article Body--}}
 <div class="form-group{{ $errors->has('body') ? ' has-error' : '' }}">
-
-    <label for="body" class="col-md-12">Body</label>
-
-	<div class="col-md-12">
-	    {!! Form::textarea('body', null, array('class' => 'form-control', 'placeholder'=> 'Enter body here..', 'id' => 'technig')) !!}
-
-	    @if ($errors->has('body'))
-	        <span class="help-block">
-	            <strong>{{ $errors->first('body') }}</strong>
-	        </span>
-	    @endif
-	</div>
+    <label for="technig" class="col-md-12">Sadržaj</label>
+    <div class="col-md-12">
+        <textarea id="technig" class="form-control" name="body" rows="10">{{ old('body', $article?->body) }}</textarea>
+        @if ($errors->has('body'))
+            <span class="help-block"><strong>{{ $errors->first('body') }}</strong></span>
+        @endif
+    </div>
 </div>
-
-
-<br>
 
 <div class="form-group">
     <div class="col-md-6 col-md-offset-4">
         <button type="submit" class="btn btn-primary">
-            <i class="fa fa-btn fa-shield"></i> Submit
+            <i class="fa fa-btn fa-shield"></i> Sačuvaj
         </button>
     </div>
 </div>
